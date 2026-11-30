@@ -1,5 +1,5 @@
 {
-  "guncelleme_tarihi": "30.11.2026 11:17",
+  "guncelleme_tarihi": "30.11.2026 12:45",
   "santiyeler": [
     {
       "id": 2570369,
@@ -4996,6 +4996,17 @@
       "firma": "GR Yapı Denetim",
       "lat": 41.26295833333334,
       "lng": 36.31913333333333
+    },
+    {
+      "ad": "İLYAS BAŞKAYA İSTİNAT",
+      "durum": "Güncel",
+      "adres": "SOĞUKSU, KAVAK, SAMSUN",
+      "ada": "513",
+      "parsel": "19",
+      "id": 2578160,
+      "firma": "ARSAL Yapı Denetim",
+      "lat": 41.0746118,
+      "lng": 36.0431814
     }
   ]
 }
