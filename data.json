@@ -1,5 +1,5 @@
 {
-  "guncelleme_tarihi": "27.11.2026 16:29",
+  "guncelleme_tarihi": "30.11.2026 11:17",
   "santiyeler": [
     {
       "id": 2570369,
@@ -521,12 +521,12 @@
     {
       "id": 2101931,
       "ad": "DÖNDÜ ÖZKURT",
-      "durum": "Güncel",
+      "durum": "Fesihli Tespitsiz",
       "adres": "KAVACIK, İLKADIM, SAMSUN",
-      "ada": 9685,
-      "parsel": 3,
-      "lat": 41.2645048123634,
-      "lng": 36.2803658959768,
+      "ada": "9685",
+      "parsel": "3",
+      "lat": 41.264502627991,
+      "lng": 36.28041060122325,
       "firma": "GR Yapı Denetim"
     },
     {
