@@ -1,5 +1,5 @@
 {
-  "guncelleme_tarihi": "01.12.2026 10:45",
+  "guncelleme_tarihi": "01.12.2026 14:10",
   "santiyeler": [
     {
       "id": 2570369,
@@ -2072,12 +2072,12 @@
     {
       "id": 2175929,
       "ad": "HÜSEYİN AKGÜL",
-      "durum": "Güncel",
+      "durum": "Fesihli Tespitsiz",
       "adres": "DERECİK, İLKADIM, SAMSUN",
-      "ada": 7001,
-      "parsel": 15,
-      "lat": 41.3032681611126,
-      "lng": 36.280770288734104,
+      "ada": "7001",
+      "parsel": "15",
+      "lat": 41.303240461407334,
+      "lng": 36.28078166678145,
       "firma": "GR Yapı Denetim"
     },
     {
