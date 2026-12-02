@@ -1,5 +1,5 @@
 {
-  "guncelleme_tarihi": "01.12.2026 14:10",
+  "guncelleme_tarihi": "02.12.2026 09:10",
   "santiyeler": [
     {
       "id": 2570369,
@@ -5007,6 +5007,18 @@
       "firma": "ARSAL Yapı Denetim",
       "lat": 41.0746118,
       "lng": 36.0431814
+    },
+    {
+      "ad": "YİBF 2672596",
+      "durum": "İki Alternatifli Onay Bekleyen",
+      "adres": "YAŞARDOĞU, KAVAK, SAMSUN",
+      "ada": "314",
+      "parsel": "1",
+      "id": 2672596,
+      "firma": "GR Yapı Denetim",
+      "lat": 41.072214869960604,
+      "lng": 36.0353839150826,
+      "onaysiz": true
     }
   ]
 }
