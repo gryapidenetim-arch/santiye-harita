@@ -2,9 +2,13 @@ const $ = id => document.getElementById(id);
 const form = $("form"), queue = $("queue"), report = $("detail");
 const cameraView = $("camera-view"), cameraVideo = $("camera-video");
 const shutter = $("camera-shutter"), cameraDone = $("camera-done");
-const photoLimit = 8;
 const work = new Map([...$("job").options].filter(o => o.value).map(o => [o.value, o.text]));
 const driveMode = document.documentElement.dataset.storage === "drive";
+const photoLimit = driveMode ? 30 : 8;
+const photoBudgetMb = driveMode ? 500 : 16;
+const photoSizeMb = driveMode ? 50 : 15;
+const megabyte = 1024 * 1024;
+const totalPhotoError = `Fotoğrafların toplamı ${photoBudgetMb} MB’ı geçmemeli.`;
 const driveConfig = window.sahaDriveConfig;
 const hasDriveLogin = Boolean(driveConfig?.clientId && driveConfig?.projectNumber && driveConfig?.apiKey);
 const driveTools = driveMode ? import("./drive.js") : null;
@@ -95,43 +99,21 @@ function photoPayload(file) {
   });
 }
 async function recordPayload(item) {
-  if (item.photos.reduce((sum, file) => sum + file.size, 0) > 16*1024*1024)
-    throw new Error("Fotoğrafların toplamı 16 MB’ı geçmemeli.");
-  return {...item, photos:await Promise.all(item.photos.map(photoPayload))};
-}
-async function exportDriveFile(item, button) {
-  button.disabled = true;
-  try {
-    const {drivePackage} = await driveTools;
-    const file = new File([drivePackage(await recordPayload(item))], "saha-" + item.id + ".json", {type:"application/json"});
-    if (navigator.canShare?.({files:[file]})) {
-      try {
-        await navigator.share({files:[file]});
-        notify("Paylaşım ekranından Drive’daki Saha Kontrolü klasörünü seçin.");
-        return;
-      } catch (error) { if (error.name === "AbortError") return; }
-    }
-    const link = element("a");
-    const href = URL.createObjectURL(file);
-    link.href = href;
-    link.download = file.name;
-    link.click();
-    setTimeout(() => URL.revokeObjectURL(href), 1000);
-    notify("İndirilen kayıt dosyasını Drive’daki Saha Kontrolü klasörüne yükleyin.");
-  } catch (error) { notify(error.message, true); }
-  finally { button.disabled = false; }
+  if (item.photos.reduce((sum, file) => sum + file.size, 0) > photoBudgetMb * megabyte)
+    throw new Error(totalPhotoError);
+  const encoded = [];
+  for (const file of item.photos) encoded.push(await photoPayload(file));
+  return {...item, photos:encoded};
 }
 async function sendToOffice(item) {
   if (syncing.has(item.id)) return;
   syncing.add(item.id);
   try {
-    const payload = await recordPayload(item);
-    const sent = driveMode ? await (await drive).send(payload, async identifiers => {
+    const sent = driveMode ? await (await drive).send(item, async identifiers => {
       const next = {...item, ...identifiers};
       await useDatabase("readwrite", store => store.put(next));
       Object.assign(item, identifiers);
-      Object.assign(payload, identifiers);
-    }) : await api("/"+item.id,{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
+    }) : await api("/"+item.id,{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify(await recordPayload(item))});
     const acknowledged = {...item, cloud:sent.updated, pending:false};
     await useDatabase("readwrite", store => store.put(acknowledged));
     Object.assign(item, acknowledged);
@@ -173,17 +155,28 @@ function setPreview() {
   });
 }
 function attach(input) {
-  let rejected = false;
+  let warning = "";
+  let total = photos.reduce((sum, file) => sum + file.size, 0);
   for (const file of input.files) {
-    if (photos.length >= photoLimit || (file.type && !file.type.startsWith("image/")) || file.size > 15*1024*1024) {
-      rejected = true;
+    if (photos.some(old => old.name === file.name && old.size === file.size && old.lastModified === file.lastModified)) continue;
+    if (photos.length >= photoLimit) {
+      warning = `Bu kayıtta en fazla ${photoLimit} fotoğraf olabilir.`;
+      break;
+    }
+    if ((file.type && !file.type.startsWith("image/")) || file.size > photoSizeMb * megabyte) {
+      warning ||= `Yalnızca fotoğraf ekleyebilirsiniz. Fotoğraf başına sınır ${photoSizeMb} MB.`;
       continue;
     }
-    if (!photos.some(old => old.name === file.name && old.size === file.size && old.lastModified === file.lastModified)) photos.push(file);
+    if (total + file.size > photoBudgetMb * megabyte) {
+      warning ||= totalPhotoError;
+      continue;
+    }
+    photos.push(file);
+    total += file.size;
   }
   input.value = "";
   setPreview();
-  notify(rejected ? "En fazla 8 fotoğraf ekleyebilirsiniz. Fotoğraf başına sınır 15 MB." : "", rejected);
+  notify(warning, Boolean(warning));
 }
 $("photos").onchange = event => attach(event.target);
 $("camera").onchange = event => attach(event.target);
@@ -228,7 +221,7 @@ function cameraUnavailable(session, message) {
 async function openCamera() {
   if (cameraView.open) return;
   if (photos.length >= photoLimit) {
-    notify("Bu kayıtta en fazla 8 fotoğraf olabilir.", true);
+    notify(`Bu kayıtta en fazla ${photoLimit} fotoğraf olabilir.`, true);
     return;
   }
   if (cameraSession) stopCamera();
@@ -275,12 +268,20 @@ shutter.onclick = async () => {
     const blob = await new Promise(resolve => canvas.toBlob(resolve, "image/jpeg", 0.92));
     if (cameraSession !== session || !cameraView.open) return;
     if (!blob) throw new Error("Kamera karesi okunamadı");
+    if (blob.size > photoSizeMb * megabyte) {
+      $("camera-status").textContent = `Fotoğraf başına sınır ${photoSizeMb} MB.`;
+      return;
+    }
+    if (photos.reduce((sum, file) => sum + file.size, blob.size) > photoBudgetMb * megabyte) {
+      $("camera-status").textContent = totalPhotoError;
+      return;
+    }
     const extension = blob.type === "image/jpeg" ? "jpg" : "png";
     const file = new File([blob], "saha-" + crypto.randomUUID() + "." + extension, {type:blob.type});
     photos.push(file);
     session.captured.push(file);
     setCameraThumbnails();
-    $("camera-status").textContent = photos.length === photoLimit ? "8 fotoğraf eklendi. Bitti’ye dokunun." : "";
+    $("camera-status").textContent = photos.length === photoLimit ? `${photoLimit} fotoğraf eklendi. Bitti’ye dokunun.` : "";
   } catch {
     if (cameraSession === session) $("camera-status").textContent = "Fotoğraf kaydedilemedi. Tekrar deneyin.";
   } finally {
@@ -298,7 +299,7 @@ window.addEventListener("pagehide", () => { if (cameraView.open) cameraView.clos
 
 $("kind").onchange = () => { $("note").required = $("kind").value === "Aykırılık"; };
 $("today").textContent = formatDate.format(new Date());
-const submitLabel = driveMode && !hasDriveLogin ? "Kaydı hazırla" : "Ofis kuyruğuna gönder";
+const submitLabel = driveMode ? "Drive’a gönder" : "Ofis kuyruğuna gönder";
 const searchJobs = driveMode ? setupJobSearch() : null;
 
 function setupJobSearch() {
@@ -393,7 +394,9 @@ if (driveMode) {
   $("submit").textContent = submitLabel;
   $("queue-heading").textContent = "Bu cihazdaki kayıtlar";
   const connect = $("drive-connect");
-  $("drive-panel").hidden = !hasDriveLogin;
+  $("drive-panel").hidden = false;
+  connect.hidden = !hasDriveLogin;
+  if (!hasDriveLogin) $("drive-status").textContent = "Google Drive bağlantısı kurulum bekliyor.";
   connect.onclick = async () => {
     connect.disabled = true;
     try { await (await drive).connect(); await retryPending(); }
@@ -494,14 +497,8 @@ function renderQueue() {
     };
     const actions = element("div", undefined, "dialog-actions");
     if (!driveMode || !item.driveId) actions.append(edit);
-    if (driveMode && !item.cloud) {
-      const exportButton = element("button", "Drive’a aktar / indir", "neutral");
-      exportButton.type = "button";
-      exportButton.onclick = () => exportDriveFile(item, exportButton);
-      actions.append(exportButton);
-    }
     if (item.photos && !item.cloud && (!driveMode || hasDriveLogin)) {
-      const send = element("button", item.pending ? "Yeniden gönder" : "Ofise gönder", "neutral");
+      const send = element("button", item.pending ? "Yeniden gönder" : driveMode ? "Drive’a gönder" : "Ofise gönder", "neutral");
       send.type = "button";
       send.disabled = syncing.has(item.id);
       send.onclick = async () => {
@@ -553,7 +550,7 @@ form.onsubmit = async event => {
     if (wasEdit || driveMode) view("queue");
     if (driveMode && !(await drive).ready()) {
       notify(hasDriveLogin ? "Kayıt saklandı. Göndermek için Google Drive’a bağlanın."
-        : "Kayıt saklandı. Drive’a aktar / indir düğmesini kullanın.");
+        : "Kayıt kuyrukta. Google Drive bağlantısı açıldığında gönderilebilir.");
       return;
     }
     notify("Kayıt cihazda saklandı. Ofis kuyruğuna gönderiliyor…");
