@@ -1,0 +1,24 @@
+<!doctype html><html lang="tr" data-storage="drive"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#103d35"><title>Saha Kontrolü · YDS Merkez</title><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon.png"><link rel="stylesheet" href="style.css"><script src="drive-config.js"></script><script type="module" src="app.js"></script></head>
+<body><header class="top"><div class="top-inner"><div class="brand"><img src="icon.png" width="38" height="38" alt=""><span>YDS <b>Merkez</b></span></div><a href="../" class="badge">Şantiye Konumları</a></div></header>
+<main><section class="intro"><p class="date" id="today"></p><h1>Saha Kontrolü</h1><p>Fotoğrafları ve kontrol notlarını işin altında toplayın.</p></section>
+<nav class="tabs" aria-label="Saha kontrolü"><button type="button" data-view="record" aria-current="page">Kontrol kaydı</button><button type="button" data-view="queue">Kayıtlarım <span id="count">0</span></button></nav>
+<section id="drive-panel" class="card" hidden><button type="button" class="neutral" id="drive-connect">Google Drive’a bağlan</button><p id="drive-status" role="status"></p></section><section id="record" aria-labelledby="form-heading"><form id="form"><div class="card"><h2 id="form-heading">Yeni kontrol maddesi</h2><label for="job">İş</label><select id="job" name="job" required><option value="">İş seçin</option></select><div class="fields"><div><label for="floor">Kat</label><select id="floor" name="floor" required><option value="">Kat seçin</option><option>İş geneli</option><option>Temel</option><option>Bodrum</option><option>Zemin kat</option><option>1. kat</option><option>2. kat</option><option>3. kat</option><option>Çatı</option></select></div><div><label for="task">İmalat</label><select id="task" name="task" required><option value="">İmalat seçin</option><option>Betonarme</option><option>Duvar</option><option>Elektrik tesisatı</option><option>Mekanik tesisat</option><option>Yalıtım</option><option>Dış cephe</option><option>Diğer</option></select></div></div></div>
+<div class="card"><label for="kind">Kayıt türü</label><select id="kind" name="kind"><option>Kontrol notu</option><option>Aykırılık</option><option>Fotoğraf arşivi</option></select><label for="note">Kontrol notu</label><textarea id="note" name="note" rows="3" maxlength="1800" placeholder="Örn. Şaft geçişinde yangın durdurucu eksik."></textarea><div class="photo-actions"><label class="file-pick" for="photos">＋ Fotoğraf seç</label><button type="button" class="neutral" id="open-camera">Kamera</button></div><input id="photos" class="file-input" type="file" accept="image/*" multiple><input id="camera" class="file-input" type="file" accept="image/*" capture="environment" tabindex="-1"><div id="photos-preview" class="photos"></div></div>
+<button class="primary" type="submit" id="submit">Ofis kuyruğuna gönder</button><p class="fine">Gönderilmesini bekleyen kayıtlar bu cihazda saklanır.</p></form></section>
+<section id="queue" aria-labelledby="queue-heading" hidden><div class="card"><h2 id="queue-heading">Ofis kuyruğu</h2><label for="filter">İş</label><select id="filter"><option value="">Tüm işler</option></select><p class="fine">Bir işe ait maddeleri seçerek fotoğraflı kontrol listesi hazırlayın.</p></div><div id="records"></div><button type="button" class="primary" id="report">Seçilenlerle kontrol listesi aç</button></section>
+<p id="notice" role="status" aria-live="polite"></p></main>
+<dialog id="detail"><div class="dialog-head"><h2 id="detail-title">Kontrol listesi</h2><button type="button" id="close" class="neutral">Kapat</button></div><div id="detail-content"></div><div class="dialog-actions"><button type="button" class="primary" id="print">Yazdır / PDF</button></div></dialog>
+<dialog id="camera-view" aria-labelledby="camera-title">
+  <div class="camera-head"><h2 id="camera-title">Kamera</h2><span id="camera-count" aria-live="polite"></span></div>
+  <div class="camera-preview">
+    <video id="camera-video" autoplay muted playsinline aria-label="Canlı kamera görüntüsü"></video>
+    <p id="camera-status" role="status" aria-live="polite"></p>
+  </div>
+  <div id="camera-thumbnails" class="photos" aria-label="Bu çekimde eklenen fotoğraflar"></div>
+  <div class="camera-actions">
+    <button type="button" id="camera-fallback" class="neutral" hidden>Telefon kamerasını aç</button>
+    <button type="button" id="camera-shutter" class="primary" disabled>Fotoğraf çek</button>
+    <button type="button" id="camera-done" class="neutral">Bitti</button>
+  </div>
+</dialog>
+</body></html>

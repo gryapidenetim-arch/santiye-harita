@@ -78,6 +78,8 @@
     background: #1f2937; color: #fff !important; border-radius: 6px;
     text-decoration: none; font-size: 13px; font-weight: 600;
   }
+  .kontrol-link { background: #0f6658; }
+  #filtreAlani .kontrol-link { margin-top: 0; white-space: nowrap; }
 
   #yukleniyor {
     position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
@@ -122,6 +124,7 @@
     <div id="sonuclar"></div>
   </div>
   <div id="filtreAlani">
+    <a class="yol-tarifi-btn kontrol-link" href="kontrol/">Şantiye Kontrolleri</a>
     <label id="durumFiltresi"><input id="yalnizGuncel" type="checkbox" autocomplete="off"> Yalnızca güncel işler</label>
     <span id="santiyeSayisi" role="status"></span>
   </div>
@@ -198,6 +201,10 @@
 
   function popupIcerigi(s) {
     const adaParsel = (s.ada || s.parsel) ? `Ada ${s.ada || '-'} / Parsel ${s.parsel || '-'}` : '';
+    const firmaMetni = String(s.firma || '').toUpperCase();
+    const firma = firmaMetni.includes('ARSAL') ? 'ARSAL' : firmaMetni.includes('GR') ? 'GR' : '';
+    const kontrol = firma && /^\d{1,16}$/.test(s.id)
+      ? `<a class="yol-tarifi-btn kontrol-link" href="kontrol/?${new URLSearchParams({firma, yibf:s.id})}">Kontrol Başlat</a>` : '';
     return `<div class="site-popup">
         <b>${s.ad || 'İsimsiz Şantiye'}</b><br>
         ${s.firma ? `<span class="adres"><b>${s.firma}</b></span><br>` : ''}
@@ -206,6 +213,7 @@
         ${s.durum ? `<br><span class="adres">Durum: ${s.durum}</span>` : ''}
         ${s.onaysiz ? `<br><span class="adres" style="color:#b45309;">⚠ Belediye onayı bekliyor (TKGM konumu)</span>` : ''}
         <br><a class="yol-tarifi-btn" href="${yolTarifiLinki(s.lat, s.lng)}" target="_blank" rel="noopener">📍 Yol Tarifi Al</a>
+        ${kontrol}
       </div>`;
   }
 
