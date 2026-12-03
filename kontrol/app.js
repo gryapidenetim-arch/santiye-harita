@@ -20,6 +20,7 @@ const formatDate = new Intl.DateTimeFormat("tr-TR", {dateStyle:"long", timeZone:
 const formatStamp = new Intl.DateTimeFormat("tr-TR", {dateStyle:"short", timeStyle:"short", timeZone:"Europe/Istanbul"});
 let photos = [], records = [], remoteRecords = [], editId = null, cameraSession = null;
 const syncing = new Set();
+const deleting = new Set();
 const previewUrls = new Set(), queueUrls = new Set(), reportUrls = new Set(), cameraUrls = new Set();
 
 function notify(message, error = false) {
@@ -106,8 +107,9 @@ async function recordPayload(item) {
   return {...item, photos:encoded};
 }
 async function sendToOffice(item) {
-  if (syncing.has(item.id)) return;
+  if (syncing.has(item.id) || deleting.has(item.id) || !records.includes(item)) return;
   syncing.add(item.id);
+  if (driveMode && !queue.hidden) renderQueue();
   try {
     const sent = driveMode ? await (await drive).send(item, async identifiers => {
       const next = {...item, ...identifiers};
@@ -452,6 +454,33 @@ function showQueueCount() {
   $("count").textContent = queueRecords().length;
   $("report").disabled = selected.size === 0;
 }
+function resetDraft() {
+  editId = null;
+  photos = [];
+  $("note").value = "";
+  $("form-heading").textContent = "Yeni kontrol maddesi";
+  $("submit").textContent = submitLabel;
+  setPreview();
+}
+async function deletePreparedRecord(item) {
+  if (item.cloud || syncing.has(item.id) || deleting.has(item.id) || !records.includes(item)) return;
+  const locationNote = item.driveId ? "\n\nKayıt daha önce Drive’a ulaştıysa Drive kuyruğundaki kopyası kalır." : "";
+  if (!window.confirm("Bu cihazdaki kayıt, notu ve fotoğrafları silinsin mi?" + locationNote)) return;
+  deleting.add(item.id);
+  if (!queue.hidden) renderQueue();
+  try {
+    await useDatabase("readwrite", store => store.delete(item.id));
+    records = records.filter(record => record.id !== item.id);
+    selected.delete(item.id);
+    if (editId === item.id) resetDraft();
+    notify("Kayıt bu cihazdan silindi.");
+  } catch {
+    notify("Kayıt silinemedi. Tekrar deneyebilirsiniz.", true);
+  } finally {
+    deleting.delete(item.id);
+    if (!queue.hidden) renderQueue(); else showQueueCount();
+  }
+}
 function renderQueue() {
   clearUrls(queueUrls);
   const list = $("records");
@@ -480,6 +509,7 @@ function renderQueue() {
     }
     const edit = element("button", "Düzenle", "neutral");
     edit.type = "button";
+    edit.disabled = deleting.has(item.id) || (driveMode && syncing.has(item.id));
     edit.onclick = async () => {
       edit.disabled = true;
       try {
@@ -500,8 +530,9 @@ function renderQueue() {
     if (item.photos && !item.cloud && (!driveMode || hasDriveLogin)) {
       const send = element("button", item.pending ? "Yeniden gönder" : driveMode ? "Drive’a gönder" : "Ofise gönder", "neutral");
       send.type = "button";
-      send.disabled = syncing.has(item.id);
+      send.disabled = syncing.has(item.id) || deleting.has(item.id);
       send.onclick = async () => {
+        if (deleting.has(item.id) || syncing.has(item.id) || !records.includes(item)) return;
         item.pending = true;
         send.disabled = true;
         try { await useDatabase("readwrite", store => store.put(item)); await sendToOffice(item); }
@@ -509,6 +540,14 @@ function renderQueue() {
         finally { send.disabled = false; }
       };
       actions.append(send);
+    }
+    if (driveMode && item.photos && !item.cloud) {
+      const remove = element("button", "Sil", "neutral danger");
+      remove.type = "button";
+      remove.setAttribute("aria-label", "Bu cihazdaki kaydı sil");
+      remove.disabled = syncing.has(item.id) || deleting.has(item.id);
+      remove.onclick = () => deletePreparedRecord(item);
+      actions.append(remove);
     }
     actions.append(element("p", formatStamp.format(new Date(item.date)), "fine"));
     entry.append(actions);
@@ -541,12 +580,7 @@ form.onsubmit = async event => {
     await useDatabase("readwrite", store => store.put(item));
     records = [item, ...records.filter(old => old.id !== item.id)];
     const wasEdit = Boolean(editId);
-    editId = null;
-    photos = [];
-    $("note").value = "";
-    $("form-heading").textContent = "Yeni kontrol maddesi";
-    $("submit").textContent = submitLabel;
-    setPreview(); showQueueCount();
+    resetDraft(); showQueueCount();
     if (wasEdit || driveMode) view("queue");
     if (driveMode && !(await drive).ready()) {
       notify(hasDriveLogin ? "Kayıt saklandı. Göndermek için Google Drive’a bağlanın."

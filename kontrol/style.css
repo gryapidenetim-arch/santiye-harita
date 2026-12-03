@@ -44,3 +44,5 @@
   color: var(--ink); padding: 7px 9px; border: 0; border-radius: 6px; background: white;
 }
 .job-results button:hover, .job-results button[aria-selected="true"] { background: #e4f3eb; color: var(--leaf); }
+.neutral.danger { color: #9e382e; border-color: #e4c3be; background: #fffafa; }
+.neutral.danger:disabled { opacity: .5; cursor: default; }
