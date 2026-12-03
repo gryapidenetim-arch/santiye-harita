@@ -1,4 +1,4 @@
-const CACHE = "saha-kontrolu-drive-v1";
+const CACHE = "saha-kontrolu-drive-v2";
 const FILES = ["./","index.html","app.js","drive.js","drive-config.js","style.css","manifest.webmanifest","icon.png"];
 self.addEventListener("install", event=>event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(FILES))));
 self.addEventListener("activate", event=>event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(key=>key.startsWith("saha-kontrolu-")&&key!==CACHE).map(key=>caches.delete(key))))));

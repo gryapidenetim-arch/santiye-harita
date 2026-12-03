@@ -28,3 +28,19 @@
   #camera-video { height:min(59dvh,480px); }
 }
 @media print { #camera-view { display:none!important; } }
+
+.job-picker { margin-bottom: 10px; }
+.job-picker input, input#floor {
+  width: 100%; min-height: 44px; padding: 9px 10px; font: inherit;
+  border: 1px solid #c8d8cf; border-radius: 9px; color: var(--ink); background: #fafcfb;
+}
+.job-picker input:focus-visible, input#floor:focus-visible { outline: 2px solid var(--leaf); outline-offset: 2px; }
+.job-results {
+  max-height: 250px; overflow-y: auto; list-style: none; padding: 4px; margin: 5px 0 0;
+  border: 1px solid var(--line); border-radius: 9px; background: white;
+}
+.job-results button {
+  display: block; width: 100%; text-align: left; font-weight: 600; min-height: 44px;
+  color: var(--ink); padding: 7px 9px; border: 0; border-radius: 6px; background: white;
+}
+.job-results button:hover, .job-results button[aria-selected="true"] { background: #e4f3eb; color: var(--leaf); }

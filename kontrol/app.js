@@ -299,6 +299,96 @@ window.addEventListener("pagehide", () => { if (cameraView.open) cameraView.clos
 $("kind").onchange = () => { $("note").required = $("kind").value === "Aykırılık"; };
 $("today").textContent = formatDate.format(new Date());
 const submitLabel = driveMode && !hasDriveLogin ? "Kaydı hazırla" : "Ofis kuyruğuna gönder";
+const searchJobs = driveMode ? setupJobSearch() : null;
+
+function setupJobSearch() {
+  const picker = $("job-picker"), input = $("job-search"), results = $("job-results"), status = $("job-search-status");
+  const job = $("job");
+  const normalize = text => text.toLocaleLowerCase("tr").normalize("NFD").replace(/\p{M}/gu, "").replace(/ı/g, "i");
+  let matches = [], active = -1;
+
+  function close() {
+    results.hidden = true;
+    status.hidden = true;
+    input.setAttribute("aria-expanded", "false");
+    input.removeAttribute("aria-activedescendant");
+    active = -1;
+  }
+
+  function select(id) {
+    if (id && !work.has(id)) {
+      work.set(id, id);
+      const option = element("option", id);
+      option.value = id;
+      job.append(option);
+    }
+    job.value = id;
+    input.value = work.get(id) || "";
+    input.setCustomValidity("");
+    close();
+  }
+
+  function highlight(index) {
+    active = (index + matches.length) % matches.length;
+    const options = [...results.querySelectorAll('[role="option"]')];
+    options.forEach((option, i) => option.setAttribute("aria-selected", String(i === active)));
+    input.setAttribute("aria-activedescendant", options[active].id);
+    options[active].scrollIntoView({block:"nearest"});
+  }
+
+  function refresh() {
+    close();
+    results.replaceChildren();
+    const terms = normalize(input.value).trim().split(/\s+/).filter(Boolean);
+    matches = terms.length ? [...work].filter(([id, label]) => {
+      const haystack = normalize(label + " " + id);
+      return terms.every(term => haystack.includes(term));
+    }).slice(0, 12) : [];
+    if (!terms.length || !matches.length) {
+      status.textContent = terms.length ? "Aramaya uygun iş bulunamadı." : "İş adı veya YİBF numarası yazın.";
+      status.hidden = false;
+      return;
+    }
+    matches.forEach(([id, label], i) => {
+      const item = element("li");
+      const option = element("button", label);
+      option.type = "button";
+      option.tabIndex = -1;
+      option.id = "job-match-" + i;
+      option.setAttribute("role", "option");
+      option.setAttribute("aria-selected", "false");
+      option.onmousedown = event => event.preventDefault();
+      option.onclick = () => { select(id); input.blur(); };
+      item.setAttribute("role", "presentation");
+      item.append(option);
+      results.append(item);
+    });
+    results.hidden = false;
+    input.setAttribute("aria-expanded", "true");
+  }
+
+  input.onfocus = () => { if (!job.value) refresh(); };
+  input.oninput = () => {
+    job.value = "";
+    input.setCustomValidity(input.value ? "Arama sonuçlarından bir iş seçin." : "");
+    refresh();
+  };
+  picker.onfocusout = event => { if (!picker.contains(event.relatedTarget)) close(); };
+  input.onkeydown = event => {
+    if (event.key === "Escape") { close(); return; }
+    if (results.hidden) return;
+    if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+      event.preventDefault();
+      highlight(event.key === "ArrowDown" ? active+1 : active < 0 ? matches.length-1 : active-1);
+    }
+    if (event.key === "Enter" && (active >= 0 || matches.length === 1)) {
+      event.preventDefault();
+      select(matches[Math.max(active, 0)][0]);
+    }
+  };
+  return {select, refreshCurrent() { if (document.activeElement === input && !job.value) refresh(); }};
+}
+
 if (driveMode) {
   $("submit").textContent = submitLabel;
   $("queue-heading").textContent = "Bu cihazdaki kayıtlar";
@@ -324,7 +414,7 @@ if (driveMode) {
   const initial = /^(GR|ARSAL)$/.test(firm) && /^[0-9]{1,16}$/.test(yibf) ? firm+"-"+yibf : "";
   if (initial) {
     insertJob(initial, firm+" · YİBF "+yibf);
-    $("job").value = initial;
+    searchJobs.select(initial);
   }
   fetch("../data.json").then(response => response.json()).then(data => {
     if (!Array.isArray(data.santiyeler)) return;
@@ -332,8 +422,10 @@ if (driveMode) {
     for (const site of [...data.santiyeler].sort((a,b) => byName.compare(a.ad,b.ad))) {
       const name = String(site.firma || "").toUpperCase();
       const code = name.includes("ARSAL") ? "ARSAL" : name.includes("GR") ? "GR" : "";
-      if (code && /^[0-9]{1,16}$/.test(site.id)) insertJob(code+"-"+site.id, code+" · "+(site.ad||site.id));
+      if (code && /^[0-9]{1,16}$/.test(site.id)) insertJob(code+"-"+site.id, code+" · "+(site.ad||site.id)+" · YİBF "+site.id);
     }
+    if (initial && $("job").value === initial) searchJobs.select(initial);
+    searchJobs.refreshCurrent();
   }).catch(() => {});
 }
 for (const [id, name] of work) {
@@ -391,6 +483,7 @@ function renderQueue() {
         const full = await fullRecord(item);
         editId = full.id;
         for (const key of ["job","floor","task","kind","note"]) $(key).value = full[key];
+        searchJobs?.select(full.job);
         $("note").required = full.kind === "Aykırılık";
         photos = [...full.photos];
         $("form-heading").textContent = "Kontrol maddesini düzenle";
@@ -431,8 +524,12 @@ form.onsubmit = async event => {
   event.preventDefault();
   const item = Object.fromEntries(new FormData(form));
   item.note = item.note.trim();
+  item.floor = item.floor.trim();
   if (driveMode && !/^(GR|ARSAL)-[0-9]{1,16}$/.test(item.job)) {
-    notify("Haritadan bir iş seçin.", true); return;
+    notify("Arama sonuçlarından bir iş seçin.", true); return;
+  }
+  if (!item.floor) {
+    notify("Kat bilgisini yazın.", true); $("floor").focus(); return;
   }
   if (item.kind === "Aykırılık" && !item.note) {
     notify("Aykırılık için bir kontrol notu yazın.", true); $("note").focus(); return;
