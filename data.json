@@ -1,5 +1,5 @@
 {
-  "guncelleme_tarihi": "02.12.2026 09:10",
+  "guncelleme_tarihi": "04.12.2026 15:12",
   "santiyeler": [
     {
       "id": 2570369,
@@ -5019,6 +5019,17 @@
       "lat": 41.072214869960604,
       "lng": 36.0353839150826,
       "onaysiz": true
+    },
+    {
+      "ad": "MN MEKAN İNŞAAT SANAYİ VE TİCARET LİMİTED ŞİRKETİ - İSTİNAT",
+      "durum": "Güncel",
+      "adres": "DERECİK, İLKADIM, SAMSUN",
+      "ada": "7010",
+      "parsel": "14",
+      "id": 2649837,
+      "firma": "GR Yapı Denetim",
+      "lat": 41.3046667711598,
+      "lng": 36.276845447037
     }
   ]
 }
