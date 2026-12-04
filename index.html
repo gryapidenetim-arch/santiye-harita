@@ -124,7 +124,7 @@
     <div id="sonuclar"></div>
   </div>
   <div id="filtreAlani">
-    <a class="yol-tarifi-btn kontrol-link" href="kontrol/">Şantiye Kontrolleri</a>
+    <a class="yol-tarifi-btn kontrol-link" href="https://yds-saha-kontrolu.gryapidenetim.workers.dev/">Şantiye Kontrolleri</a>
     <label id="durumFiltresi"><input id="yalnizGuncel" type="checkbox" autocomplete="off"> Yalnızca güncel işler</label>
     <span id="santiyeSayisi" role="status"></span>
   </div>
@@ -204,7 +204,7 @@
     const firmaMetni = String(s.firma || '').toUpperCase();
     const firma = firmaMetni.includes('ARSAL') ? 'ARSAL' : firmaMetni.includes('GR') ? 'GR' : '';
     const kontrol = firma && /^\d{1,16}$/.test(s.id)
-      ? `<a class="yol-tarifi-btn kontrol-link" href="kontrol/?${new URLSearchParams({firma, yibf:s.id})}">Kontrol Başlat</a>` : '';
+      ? `<a class="yol-tarifi-btn kontrol-link" href="https://yds-saha-kontrolu.gryapidenetim.workers.dev/?${new URLSearchParams({firma, yibf:s.id})}">Kontrol Başlat</a>` : '';
     return `<div class="site-popup">
         <b>${s.ad || 'İsimsiz Şantiye'}</b><br>
         ${s.firma ? `<span class="adres"><b>${s.firma}</b></span><br>` : ''}
