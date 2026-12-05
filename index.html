@@ -132,7 +132,7 @@
     <label id="durumFiltresi"><input id="yalnizGuncel" type="checkbox" autocomplete="off"> Yalnızca güncel işler</label>
     <span id="santiyeSayisi" role="status"></span>
   </div>
-  <p id="konumBildirimi" role="status" hidden></p>
+  <div id="konumBildirimi" role="status" hidden></div>
 </header>
 <div id="yukleniyor">Şantiye verileri yükleniyor...</div>
 <div id="lejant">
@@ -176,6 +176,8 @@
 
   let tumSantiyeler = [];
   let gorunenSantiyeler = [];
+  let aranabilirSantiyeler = [];
+  const ekipHaritasi = document.documentElement.hasAttribute('data-team-map');
   let guncellemeZamani = '';
   const markerHaritasi = new Map();
   const raptiyeler = L.layerGroup().addTo(harita);
@@ -183,10 +185,11 @@
   const aramaKutusu = document.getElementById('aramaKutusu');
 
   function haritaFiltresiniUygula() {
-    gorunenSantiyeler = yalnizGuncel.checked
+    aranabilirSantiyeler = yalnizGuncel.checked
       ? tumSantiyeler.filter(s => String(s.durum ?? '').trim()
           .toLocaleLowerCase('tr').normalize('NFD').replace(/\p{M}/gu, '') === 'guncel')
       : tumSantiyeler;
+    gorunenSantiyeler = aranabilirSantiyeler.filter(s => markerHaritasi.has(s));
 
     raptiyeler.clearLayers();
     for (const s of gorunenSantiyeler) {
@@ -209,21 +212,30 @@
     const firma = firmaMetni.includes('ARSAL') ? 'ARSAL' : firmaMetni.includes('GR') ? 'GR' : '';
     const kontrol = firma && /^\d{1,16}$/.test(s.id)
       ? `<a class="yol-tarifi-btn kontrol-link" href="https://yds-saha-kontrolu.gryapidenetim.workers.dev/?${new URLSearchParams({firma, yibf:s.id})}">Saha kaydı oluştur</a>` : '';
+    const konum = Boolean(markerHaritasi.has(s) || (Number.isFinite(s.lat) && Number.isFinite(s.lng)));
     return `<div class="site-popup">
         <b>${htmlMetni(s.ad || 'İsimsiz Şantiye')}</b><br>
-        <span class="adres"><b>${[s.firma,s.id ? `YİBF ${s.id}` : ''].filter(Boolean).map(htmlMetni).join(' · ')}</b></span><br>
+        <span class="adres"><b>${isKimligi(s).map(htmlMetni).join(' · ')}</b></span><br>
         <span class="adres">${htmlMetni(s.adres)}</span>
         ${adaParsel ? `<br><span class="adres">${htmlMetni(adaParsel)}</span>` : ''}
         ${s.durum ? `<br><span class="adres">Durum: ${htmlMetni(s.durum)}</span>` : ''}
         ${s.onaysiz ? `<br><span class="adres" style="color:#b45309;">⚠ Belediye onayı bekliyor (TKGM konumu)</span>` : ''}
-        <div class="site-actions"><a class="yol-tarifi-btn" href="${yolTarifiLinki(s.lat, s.lng)}" target="_blank" rel="noopener">Yol tarifi al</a>${kontrol}</div>
+        ${konum ? '' : '<span class="adres">Konum kaydı bulunamadı.</span>'}
+        <div class="site-actions">${konum ? `<a class="yol-tarifi-btn" href="${yolTarifiLinki(s.lat, s.lng)}" target="_blank" rel="noopener">Yol tarifi al</a>` : ''}${kontrol}</div>
       </div>`;
   }
 
   function markerAOdaklan(s) {
-    harita.setView([s.lat, s.lng], 16);
     const marker = markerHaritasi.get(s);
-    if (marker) marker.openPopup();
+    const bildirim = document.getElementById('konumBildirimi');
+    if (marker) {
+      harita.setView([s.lat, s.lng], 16);
+      marker.openPopup();
+      bildirim.hidden = true;
+    } else {
+      bildirim.innerHTML = popupIcerigi(s);
+      bildirim.hidden = false;
+    }
     document.getElementById('sonuclar').classList.remove('acik');
     document.getElementById('aramaKutusu').blur();
   }
@@ -283,6 +295,9 @@
   function aramaMetni(value) {
     return String(value ?? '').toLocaleLowerCase('tr').normalize('NFD').replace(/\p{M}/gu,'').replace(/ı/g,'i');
   }
+  function isKimligi(s) {
+    return [s.firma,s.id ? `YİBF ${s.id}` : '',s.klasorNo ? `Klasör No ${s.klasorNo}` : ''].filter(Boolean);
+  }
 
   function aramaSonuclariniGoster(sorgu) {
     const kutu = document.getElementById('sonuclar');
@@ -294,9 +309,9 @@
       return;
     }
 
-    const eslesenler = gorunenSantiyeler.filter(s => {
+    const eslesenler = aranabilirSantiyeler.filter(s => {
       const hedef = aramaMetni([
-        s.ad || '', s.adres || '', s.firma || '', s.id ? `YİBF ${s.id}` : '',
+        s.ad || '', s.adres || '', ...isKimligi(s),
         s.ada != null ? String(s.ada) : '',
         s.parsel != null ? String(s.parsel) : ''
       ].join(' '));
@@ -304,15 +319,16 @@
     }).slice(0, 30);
 
     if (eslesenler.length === 0) {
-      kutu.innerHTML = '<div class="sonuc-yok">Eşleşen şantiye bulunamadı</div>';
+      kutu.innerHTML = '<div class="sonuc-yok">Eşleşen şantiye bulunamadı' +
+        (ekipHaritasi ? '' : '<br><a href="https://yds-saha-kontrolu.gryapidenetim.workers.dev/harita">Ekip girişiyle tüm işlerde ara</a>') + '</div>';
     } else {
       kutu.innerHTML = eslesenler.map(s => {
         const adaParsel = (s.ada || s.parsel) ? `Ada ${s.ada || '-'} / Parsel ${s.parsel || '-'}` : '';
-        const kimlik = [s.firma,s.id ? `YİBF ${s.id}` : ''].filter(Boolean).join(' · ');
-        return `<button type="button" class="sonuc-satir" data-index="${gorunenSantiyeler.indexOf(s)}">
+        const kimlik = isKimligi(s).join(' · ');
+        return `<button type="button" class="sonuc-satir" data-index="${aranabilirSantiyeler.indexOf(s)}">
                    <span class="ad">${htmlMetni(s.ad || 'İsimsiz Şantiye')}</span>
                    <span class="detay">${htmlMetni(kimlik)}</span>
-                   <span class="detay">${htmlMetni([adaParsel,s.adres].filter(Boolean).join(' · '))}</span>
+                   <span class="detay">${htmlMetni(markerHaritasi.has(s) ? [adaParsel,s.adres].filter(Boolean).join(' · ') : 'Konum kaydı bulunamadı')}</span>
                  </button>`;
       }).join('');
     }
@@ -327,18 +343,20 @@
   document.getElementById('sonuclar').addEventListener('click', e => {
     const satir = e.target.closest('.sonuc-satir');
     if (!satir) return;
-    const s = gorunenSantiyeler[Number(satir.dataset.index)];
+    const s = aranabilirSantiyeler[Number(satir.dataset.index)];
     if (s) markerAOdaklan(s);
   });
 
-  fetch('data.json?_=' + Date.now()) // cache'i kırmak için
+  if (ekipHaritasi) aramaKutusu.placeholder = 'İş adı, YİBF, klasör no veya ada/parsel';
+  fetch(ekipHaritasi ? '/api/map-jobs' : 'data.json?_=' + Date.now())
     .then(r => r.json())
     .then(veri => {
       document.getElementById('yukleniyor').style.display = 'none';
 
-      tumSantiyeler = (veri.santiyeler || []).filter(s => Number.isFinite(s?.lat) && Number.isFinite(s?.lng));
+      tumSantiyeler = (veri.santiyeler || []).filter(Boolean);
       guncellemeZamani = veri.guncelleme_tarihi || '';
       for (const s of tumSantiyeler) {
+        if (!Number.isFinite(s.lat) || !Number.isFinite(s.lng)) continue;
         const marker = L.marker([s.lat, s.lng], { icon: firmaIkonuBul(s.firma) });
         marker.bindPopup(popupIcerigi(s));
         markerHaritasi.set(s, marker);
