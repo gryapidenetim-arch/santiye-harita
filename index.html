@@ -208,7 +208,7 @@
     const firmaMetni = String(s.firma || '').toUpperCase();
     const firma = firmaMetni.includes('ARSAL') ? 'ARSAL' : firmaMetni.includes('GR') ? 'GR' : '';
     const kontrol = firma && /^\d{1,16}$/.test(s.id)
-      ? `<a class="yol-tarifi-btn kontrol-link" href="https://yds-saha-kontrolu.gryapidenetim.workers.dev/?${new URLSearchParams({firma, yibf:s.id})}">Bu iş için kayıt aç</a>` : '';
+      ? `<a class="yol-tarifi-btn kontrol-link" href="https://yds-saha-kontrolu.gryapidenetim.workers.dev/?${new URLSearchParams({firma, yibf:s.id})}">Saha kaydı oluştur</a>` : '';
     return `<div class="site-popup">
         <b>${htmlMetni(s.ad || 'İsimsiz Şantiye')}</b><br>
         <span class="adres"><b>${[s.firma,s.id ? `YİBF ${s.id}` : ''].filter(Boolean).map(htmlMetni).join(' · ')}</b></span><br>
