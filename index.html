@@ -3,32 +3,33 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Şantiye Konumları</title>
+<title>Şantiye Konumları · YDS Merkez</title>
+<meta name="theme-color" content="#103d35">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
 <style>
-  html, body { height: 100%; margin: 0; font-family: -apple-system, Segoe UI, Roboto, Arial, sans-serif; }
+  html, body { height: 100%; margin: 0; font-family: "Segoe UI", system-ui, sans-serif; color:#182c28; }
   #harita { height: 100%; width: 100%; }
 
   #ustBar {
     position: absolute; top: 16px; left: 18px; right: 18px; z-index: 1000;
-    display: grid; grid-template-columns: minmax(190px, auto) minmax(200px, 1fr) auto;
+    display: grid; grid-template-columns: minmax(165px, auto) minmax(190px, 1fr) auto auto;
     align-items: center; gap: 20px; max-width: 1080px; margin-inline: auto;
-    background: #fff; color: #14263c; padding: 12px 16px; border: 1px solid #e0e7ef;
+    background: #103d35; color: #fff; padding: 12px 16px; border: 1px solid #103d35;
     border-radius: 15px; box-shadow: 0 8px 26px #14263c29;
   }
   #haritaBaslik { display: flex; align-items: center; gap: 10px; min-width: 0; }
   #haritaBaslik h1 { font-size: 16px; line-height: 1.2; margin: 0; }
   #haritaIsareti {
     display: grid; place-items: center; width: 38px; height: 38px; flex: 0 0 38px;
-    border-radius: 10px; background: #173454; color: #fff;
+    border-radius: 10px; background: #22544a; color: #fff;
   }
   #haritaIsareti::before {
     content: ''; width: 11px; height: 11px; border: 2px solid currentColor;
     border-radius: 50% 50% 50% 2px; transform: translateY(-1px) rotate(-45deg);
   }
-  #guncellemeZamani { display: block; margin-top: 4px; color: #536479; font-size: 11px; line-height: 1.3; }
+  #guncellemeZamani { display: block; margin-top: 4px; color: #c3dfd2; font-size: 11px; line-height: 1.3; }
   #filtreAlani { display: flex; align-items: center; gap: 12px; }
-  #santiyeSayisi { color: #536479; font-size: 12px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  #santiyeSayisi { color: #e4f3eb; font-size: 12px; white-space: nowrap; font-variant-numeric: tabular-nums; }
   #konumBildirimi {
     grid-column: 1 / -1; margin: 0; padding: 8px 10px; border-radius: 8px;
     background: #fff4de; color: #754605; font-size: 13px;
@@ -52,7 +53,7 @@
   }
   #aramaKutusu::placeholder { color: #536479; }
   #aramaKutusu:focus { background: #fff; }
-  #ustBar :focus-visible { outline: 2px solid #2464b3; outline-offset: 2px; }
+  #ustBar :focus-visible { outline: 2px solid #8dd5b9; outline-offset: 2px; }
 
   #sonuclar {
     position: absolute; top: calc(100% + 6px); left: 0; right: 0;
@@ -73,13 +74,15 @@
 
   .site-popup b { font-size: 14px; }
   .site-popup .adres { color: #555; font-size: 12.5px; }
+  .site-actions { display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; }
+  .site-actions a { flex:1 1 auto; }
   .yol-tarifi-btn {
-    display: inline-block; margin-top: 8px; padding: 7px 14px;
-    background: #1f2937; color: #fff !important; border-radius: 6px;
-    text-decoration: none; font-size: 13px; font-weight: 600;
+    display:inline-flex; align-items:center; justify-content:center; min-height:44px; padding:0 9px;
+    box-sizing:border-box; border:1px solid #accdbf; background:#f5faf7; color:#126454 !important; border-radius:9px;
+    text-decoration:none; text-align:center; font-size:13px; font-weight:700;
   }
-  .kontrol-link { background: #0f6658; }
-  #filtreAlani .kontrol-link { margin-top: 0; white-space: nowrap; }
+  .kontrol-link { background:#126454; color:#fff !important; border-color:#126454; }
+  #sahaGecisi { justify-self:end; white-space:nowrap; background:#22544a; border-color:#87ada1; }
 
   #yukleniyor {
     position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
@@ -97,12 +100,13 @@
   @media (max-width: 820px) {
     #ustBar { grid-template-columns: minmax(0, 1fr) auto; gap: 10px 14px; }
     #aramaAlani { grid-column: 1 / -1; grid-row: 2; }
+    #filtreAlani { grid-column:1 / -1; justify-content:space-between; }
   }
   @media (max-width: 480px) {
     #ustBar { top: 10px; left: 10px; right: 10px; padding: 10px 12px; gap: 9px 7px; }
     #haritaIsareti { display: none; }
     #haritaBaslik h1 { font-size: 15px; }
-    #filtreAlani { flex-direction: column; align-items: flex-end; gap: 4px; }
+    #filtreAlani { grid-column:1 / -1; justify-content:space-between; gap:6px; }
     #durumFiltresi { padding: 5px 7px; font-size: 12px; }
     #santiyeSayisi { font-size: 11px; }
   }
@@ -120,11 +124,11 @@
   </div>
   <div id="aramaAlani">
     <input id="aramaKutusu" type="search" aria-label="Şantiye ara" aria-controls="sonuclar"
-           placeholder="İş adı, ada veya parsel ara" autocomplete="off">
+           placeholder="İş adı, YİBF, ada veya parsel" autocomplete="off">
     <div id="sonuclar"></div>
   </div>
+  <a id="sahaGecisi" class="yol-tarifi-btn kontrol-link" href="https://yds-saha-kontrolu.gryapidenetim.workers.dev/">Saha Kontrolleri</a>
   <div id="filtreAlani">
-    <a class="yol-tarifi-btn kontrol-link" href="https://yds-saha-kontrolu.gryapidenetim.workers.dev/">Şantiye Kontrolleri</a>
     <label id="durumFiltresi"><input id="yalnizGuncel" type="checkbox" autocomplete="off"> Yalnızca güncel işler</label>
     <span id="santiyeSayisi" role="status"></span>
   </div>
@@ -204,16 +208,15 @@
     const firmaMetni = String(s.firma || '').toUpperCase();
     const firma = firmaMetni.includes('ARSAL') ? 'ARSAL' : firmaMetni.includes('GR') ? 'GR' : '';
     const kontrol = firma && /^\d{1,16}$/.test(s.id)
-      ? `<a class="yol-tarifi-btn kontrol-link" href="https://yds-saha-kontrolu.gryapidenetim.workers.dev/?${new URLSearchParams({firma, yibf:s.id})}">Kontrol Başlat</a>` : '';
+      ? `<a class="yol-tarifi-btn kontrol-link" href="https://yds-saha-kontrolu.gryapidenetim.workers.dev/?${new URLSearchParams({firma, yibf:s.id})}">Bu iş için kayıt aç</a>` : '';
     return `<div class="site-popup">
-        <b>${s.ad || 'İsimsiz Şantiye'}</b><br>
-        ${s.firma ? `<span class="adres"><b>${s.firma}</b></span><br>` : ''}
-        <span class="adres">${s.adres || ''}</span>
-        ${adaParsel ? `<br><span class="adres">${adaParsel}</span>` : ''}
-        ${s.durum ? `<br><span class="adres">Durum: ${s.durum}</span>` : ''}
+        <b>${htmlMetni(s.ad || 'İsimsiz Şantiye')}</b><br>
+        <span class="adres"><b>${[s.firma,s.id ? `YİBF ${s.id}` : ''].filter(Boolean).map(htmlMetni).join(' · ')}</b></span><br>
+        <span class="adres">${htmlMetni(s.adres)}</span>
+        ${adaParsel ? `<br><span class="adres">${htmlMetni(adaParsel)}</span>` : ''}
+        ${s.durum ? `<br><span class="adres">Durum: ${htmlMetni(s.durum)}</span>` : ''}
         ${s.onaysiz ? `<br><span class="adres" style="color:#b45309;">⚠ Belediye onayı bekliyor (TKGM konumu)</span>` : ''}
-        <br><a class="yol-tarifi-btn" href="${yolTarifiLinki(s.lat, s.lng)}" target="_blank" rel="noopener">📍 Yol Tarifi Al</a>
-        ${kontrol}
+        <div class="site-actions"><a class="yol-tarifi-btn" href="${yolTarifiLinki(s.lat, s.lng)}" target="_blank" rel="noopener">Yol tarifi al</a>${kontrol}</div>
       </div>`;
   }
 
@@ -273,9 +276,17 @@
     });
   }
 
+  function htmlMetni(value) {
+    return String(value ?? '').replace(/[&<>"']/g,harf => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[harf]));
+  }
+
+  function aramaMetni(value) {
+    return String(value ?? '').toLocaleLowerCase('tr').normalize('NFD').replace(/\p{M}/gu,'').replace(/ı/g,'i');
+  }
+
   function aramaSonuclariniGoster(sorgu) {
     const kutu = document.getElementById('sonuclar');
-    sorgu = sorgu.trim().toLocaleLowerCase('tr');
+    sorgu = aramaMetni(sorgu).trim();
 
     if (!sorgu) {
       kutu.classList.remove('acik');
@@ -284,22 +295,24 @@
     }
 
     const eslesenler = gorunenSantiyeler.filter(s => {
-      const hedef = [
-        s.ad || '', s.adres || '',
+      const hedef = aramaMetni([
+        s.ad || '', s.adres || '', s.firma || '', s.id ? `YİBF ${s.id}` : '',
         s.ada != null ? String(s.ada) : '',
         s.parsel != null ? String(s.parsel) : ''
-      ].join(' ').toLocaleLowerCase('tr');
-      return hedef.includes(sorgu);
+      ].join(' '));
+      return sorgu.split(/\s+/).every(terim => hedef.includes(terim));
     }).slice(0, 30);
 
     if (eslesenler.length === 0) {
       kutu.innerHTML = '<div class="sonuc-yok">Eşleşen şantiye bulunamadı</div>';
     } else {
       kutu.innerHTML = eslesenler.map(s => {
-        const adaParsel = (s.ada || s.parsel) ? `Ada ${s.ada || '-'} / Parsel ${s.parsel || '-'} • ` : '';
-        return `<button type="button" class="sonuc-satir" data-id="${s.id}">
-                   <span class="ad">${s.ad || 'İsimsiz Şantiye'}</span>
-                   <span class="detay">${adaParsel}${s.adres || ''}</span>
+        const adaParsel = (s.ada || s.parsel) ? `Ada ${s.ada || '-'} / Parsel ${s.parsel || '-'}` : '';
+        const kimlik = [s.firma,s.id ? `YİBF ${s.id}` : ''].filter(Boolean).join(' · ');
+        return `<button type="button" class="sonuc-satir" data-index="${gorunenSantiyeler.indexOf(s)}">
+                   <span class="ad">${htmlMetni(s.ad || 'İsimsiz Şantiye')}</span>
+                   <span class="detay">${htmlMetni(kimlik)}</span>
+                   <span class="detay">${htmlMetni([adaParsel,s.adres].filter(Boolean).join(' · '))}</span>
                  </button>`;
       }).join('');
     }
@@ -314,7 +327,7 @@
   document.getElementById('sonuclar').addEventListener('click', e => {
     const satir = e.target.closest('.sonuc-satir');
     if (!satir) return;
-    const s = gorunenSantiyeler.find(x => String(x.id) === satir.dataset.id);
+    const s = gorunenSantiyeler[Number(satir.dataset.index)];
     if (s) markerAOdaklan(s);
   });
 
