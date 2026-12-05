@@ -33,27 +33,17 @@
   #guncellemeZamani { display: block; margin-top: 4px; color: #536479; font-size: 11px; line-height: 1.3; }
   #filtreAlani { display: flex; align-items: center; gap: 12px; }
   #santiyeSayisi { color: #536479; font-size: 12px; white-space: nowrap; font-variant-numeric: tabular-nums; }
-  #konumBildirimi {
+  #konumBildirimi, #konumsuzIsKarti {
     grid-column: 1 / -1; margin: 0; padding: 8px 10px; border-radius: 8px;
     background: #fff4de; color: #754605; font-size: 13px;
   }
-  #isKarti {
-    grid-column:1 / -1; display:grid; grid-template-columns:minmax(0,1fr) auto;
-    gap:6px 10px; padding:8px 10px; background:#f6f8fb; border:1px solid #dce5ef; border-radius:9px;
+  #konumsuzIsKarti { display:flex; align-items:flex-start; gap:8px; }
+  #konumsuzIsKarti[hidden] { display:none; }
+  #konumsuzIsIcerigi { flex:1; min-width:0; overflow-wrap:anywhere; }
+  #konumsuzIsKapat {
+    flex:0 0 44px; width:44px; height:44px; padding:0; border:1px solid #ead3a4;
+    border-radius:8px; background:#fff; color:#754605; font-size:22px; cursor:pointer;
   }
-  #isKarti[hidden], #isKartiEylemleri:empty { display:none; }
-  #isKartiBilgileri {
-    min-width:0; max-height:29vh; max-height:29dvh; overflow:auto;
-    overflow-wrap:anywhere; font-size:13px; line-height:1.35;
-  }
-  #isKartiBilgileri h2 { margin:0 0 3px; font-size:15px; }
-  #isKartiBilgileri b { display:block; }
-  #isKartiKapat {
-    width:44px; height:44px; padding:0; border:1px solid #dce5ef;
-    border-radius:8px; background:#fff; color:#415571; font-size:22px; cursor:pointer;
-  }
-  #isKartiEylemleri { grid-column:1 / -1; display:flex; flex-wrap:wrap; gap:6px; }
-  #isKartiEylemleri a { flex:1 1 auto; }
   #durumFiltresi {
     display: flex; align-items: center; gap: 7px; padding: 8px 10px; white-space: nowrap;
     background: #f3f6fa; border: 1px solid #e2e9f1; border-radius: 8px;
@@ -92,7 +82,11 @@
   .sonuc-satir .detay { font-size: 12.5px; color: #666; margin-top: 2px; }
   .sonuc-yok { padding: 14px; color: #888; font-size: 14px; text-align: center; }
 
-  #isKartiBilgileri .adres { display:block; color:#536479; }
+  .site-popup { overflow-wrap:anywhere; }
+  .site-popup b { font-size: 14px; }
+  .site-popup .adres { color: #555; font-size: 12.5px; }
+  .site-actions { display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; }
+  .site-actions a { flex:1 1 auto; }
   .yol-tarifi-btn {
     display:inline-flex; align-items:center; justify-content:center; min-height:44px; padding:0 9px;
     box-sizing:border-box; border:1px solid #adc9ef; background:#f6f8fb; color:#2464b3 !important; border-radius:9px;
@@ -127,6 +121,11 @@
     #durumFiltresi { padding: 5px 7px; font-size: 12px; }
     #santiyeSayisi { font-size: 11px; }
   }
+  @media (min-width: 600px) and (max-width: 820px) and (max-height: 480px) {
+    #ustBar { top:8px; gap:7px 12px; padding-block:8px; }
+    #aramaAlani { grid-column:1; }
+    #filtreAlani { grid-column:2; grid-row:2; }
+  }
 </style>
 </head>
 <body>
@@ -150,10 +149,9 @@
     <span id="santiyeSayisi" role="status"></span>
   </div>
   <div id="konumBildirimi" role="status" hidden></div>
-  <section id="isKarti" aria-label="Seçilen iş" hidden>
-    <div id="isKartiBilgileri" tabindex="-1"></div>
-    <button id="isKartiKapat" type="button" aria-label="İş bilgi kartını kapat">×</button>
-    <div id="isKartiEylemleri"></div>
+  <section id="konumsuzIsKarti" aria-label="İş bilgisi" hidden>
+    <div id="konumsuzIsIcerigi"></div>
+    <button id="konumsuzIsKapat" type="button" aria-label="İş bilgi kartını kapat">×</button>
   </section>
 </header>
 <div id="yukleniyor">Şantiye verileri yükleniyor...</div>
@@ -205,6 +203,46 @@
   const raptiyeler = L.layerGroup().addTo(harita);
   const yalnizGuncel = document.getElementById('yalnizGuncel');
   const aramaKutusu = document.getElementById('aramaKutusu');
+  const ustBar = document.getElementById('ustBar');
+  const haritaAlani = harita.getContainer();
+  let acikBalon;
+  let balonYerlesimKaresi;
+
+  function balonYerlesimi() {
+    const alan = haritaAlani.getBoundingClientRect();
+    const ustBosluk = Math.max(0, ustBar.getBoundingClientRect().bottom - alan.top) + 10;
+    const maxWidth = Math.min(300, Math.max(120, alan.width - 64));
+    return {
+      autoPanPaddingTopLeft: [10, ustBosluk],
+      autoPanPaddingBottomRight: [10, 12],
+      minWidth: Math.min(248, maxWidth),
+      maxWidth,
+      maxHeight: Math.max(54, alan.height - ustBosluk - 84)
+    };
+  }
+
+  function balonYerlesiminiYenile() {
+    if (!acikBalon || balonYerlesimKaresi) return;
+    balonYerlesimKaresi = requestAnimationFrame(() => {
+      balonYerlesimKaresi = undefined;
+      if (!acikBalon) return;
+      harita.invalidateSize({pan:false});
+      L.setOptions(acikBalon, balonYerlesimi());
+      acikBalon.update();
+    });
+  }
+
+  harita.on('popupopen', ({popup}) => {
+    konumsuzIsiKapat();
+    acikBalon = popup;
+    balonYerlesiminiYenile();
+  });
+  harita.on('popupclose', ({popup}) => {
+    if (acikBalon === popup) acikBalon = undefined;
+  });
+  window.addEventListener('resize', balonYerlesiminiYenile);
+  window.visualViewport?.addEventListener('resize', balonYerlesiminiYenile);
+  window.visualViewport?.addEventListener('scroll', balonYerlesiminiYenile);
 
   function haritaFiltresiniUygula() {
     aranabilirSantiyeler = yalnizGuncel.checked
@@ -228,50 +266,52 @@
     return `https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}`;
   }
 
-  function isKartiIcerigi(s) {
+  function popupIcerigi(s) {
     const adaParsel = (s.ada || s.parsel) ? `Ada ${s.ada || '-'} / Parsel ${s.parsel || '-'}` : '';
     const firmaMetni = String(s.firma || '').toUpperCase();
     const firma = firmaMetni.includes('ARSAL') ? 'ARSAL' : firmaMetni.includes('GR') ? 'GR' : '';
     const kontrol = firma && /^\d{1,16}$/.test(s.id)
       ? `<a class="yol-tarifi-btn kontrol-link" href="https://yds-saha-kontrolu.gryapidenetim.workers.dev/?${new URLSearchParams({firma, yibf:s.id})}">Saha kaydı oluştur</a>` : '';
-    const konum = markerHaritasi.has(s);
-    return {
-      bilgiler: `<h2>${htmlMetni(s.ad || 'İsimsiz Şantiye')}</h2>
-        <b>${isKimligi(s).map(htmlMetni).join(' · ')}</b>
-        ${s.adres ? `<span class="adres">${htmlMetni(s.adres)}</span>` : ''}
-        ${adaParsel ? `<span class="adres">${htmlMetni(adaParsel)}</span>` : ''}
-        ${s.durum ? `<span class="adres">Durum: ${htmlMetni(s.durum)}</span>` : ''}
-        ${s.onaysiz ? '<span class="adres" style="color:#b45309;">⚠ Belediye onayı bekliyor (TKGM konumu)</span>' : ''}
-        ${konum ? '' : '<span class="adres">Konum kaydı bulunamadı.</span>'}`,
-      eylemler: `${konum ? `<a class="yol-tarifi-btn" href="${yolTarifiLinki(s.lat, s.lng)}" target="_blank" rel="noopener">Yol tarifi al</a>` : ''}${kontrol}`
-    };
+    const konum = Boolean(markerHaritasi.has(s) || (Number.isFinite(s.lat) && Number.isFinite(s.lng)));
+    return `<div class="site-popup">
+        <b>${htmlMetni(s.ad || 'İsimsiz Şantiye')}</b><br>
+        <span class="adres"><b>${isKimligi(s).map(htmlMetni).join(' · ')}</b></span><br>
+        <span class="adres">${htmlMetni(s.adres)}</span>
+        ${adaParsel ? `<br><span class="adres">${htmlMetni(adaParsel)}</span>` : ''}
+        ${s.durum ? `<br><span class="adres">Durum: ${htmlMetni(s.durum)}</span>` : ''}
+        ${s.onaysiz ? `<br><span class="adres" style="color:#b45309;">⚠ Belediye onayı bekliyor (TKGM konumu)</span>` : ''}
+        ${konum ? '' : '<span class="adres">Konum kaydı bulunamadı.</span>'}
+        <div class="site-actions">${konum ? `<a class="yol-tarifi-btn" href="${yolTarifiLinki(s.lat, s.lng)}" target="_blank" rel="noopener">Yol tarifi al</a>` : ''}${kontrol}</div>
+      </div>`;
   }
 
-  function isiSec(s, yakinlik = 16) {
+  function markerAOdaklan(s) {
     document.getElementById('sonuclar').classList.remove('acik');
     aramaKutusu.blur();
-    isKartiniGoster(isKartiIcerigi(s));
-    if (!markerHaritasi.has(s)) return;
-    const ustBarAlt = document.getElementById('ustBar').getBoundingClientRect().bottom;
-    const haritaUst = harita.getContainer().getBoundingClientRect().top;
-    const bosluk = Math.max(0, ustBarAlt - haritaUst);
-    const nokta = harita.project([s.lat, s.lng], yakinlik).subtract([0, bosluk / 2]);
-    harita.setView(harita.unproject(nokta, yakinlik), yakinlik, {animate:false});
+    const marker = markerHaritasi.get(s);
+    if (marker) {
+      konumsuzIsiKapat();
+      harita.setView([s.lat, s.lng], 16, {animate:false});
+      L.setOptions(marker.getPopup(), balonYerlesimi());
+      marker.openPopup();
+      balonYerlesiminiYenile();
+    } else {
+      harita.closePopup();
+      konumsuzIsiGoster(popupIcerigi(s));
+    }
   }
 
-  function isKartiniGoster({bilgiler, eylemler = ''}) {
-    const bilgiAlani = document.getElementById('isKartiBilgileri');
-    bilgiAlani.innerHTML = bilgiler;
-    document.getElementById('isKartiEylemleri').innerHTML = eylemler;
-    document.getElementById('isKarti').hidden = false;
-    bilgiAlani.scrollTop = 0;
-    bilgiAlani.focus({preventScroll:true});
+  function konumsuzIsiGoster(icerik) {
+    document.getElementById('konumsuzIsIcerigi').innerHTML = icerik;
+    document.getElementById('konumsuzIsKarti').hidden = false;
+    document.getElementById('konumsuzIsKapat').focus({preventScroll:true});
   }
 
-  function isKartiniKapat(aramayaDon = false) {
-    const kart = document.getElementById('isKarti');
+  function konumsuzIsiKapat(aramayaDon = false) {
+    const kart = document.getElementById('konumsuzIsKarti');
     if (kart.hidden) return;
     kart.hidden = true;
+    document.getElementById('konumsuzIsIcerigi').replaceChildren();
     if (aramayaDon) aramaKutusu.focus({preventScroll:true});
   }
 
@@ -288,11 +328,11 @@
         yalnizGuncel.checked = false;
         haritaFiltresiniUygula();
       }
-      isiSec(kayit);
+      markerAOdaklan(kayit);
       return true;
     }
     if (!hedef.has('konumSec')) {
-      isKartiniGoster({bilgiler:`YİBF ${yibf} için yayımlanmış konum bulunamadı.`});
+      konumsuzIsiGoster(`YİBF ${yibf} için yayımlanmış konum bulunamadı.`);
     }
     return false;
   }
@@ -369,24 +409,21 @@
   }
 
   aramaKutusu.addEventListener('input', e => {
-    isKartiniKapat();
+    konumsuzIsiKapat();
     aramaSonuclariniGoster(e.target.value);
   });
-  document.getElementById('isKartiKapat').addEventListener('click', () => isKartiniKapat(true));
+  document.getElementById('konumsuzIsKapat').addEventListener('click', () => konumsuzIsiKapat(true));
   document.addEventListener('keydown', olay => {
-    if (olay.key === 'Escape') isKartiniKapat(document.getElementById('isKarti').contains(document.activeElement));
+    if (olay.key === 'Escape') konumsuzIsiKapat(document.getElementById('konumsuzIsKarti').contains(document.activeElement));
   });
-  harita.on('click', () => isKartiniKapat());
-  yalnizGuncel.addEventListener('change', () => {
-    isKartiniKapat();
-    haritaFiltresiniUygula();
-  });
+  harita.on('click', () => konumsuzIsiKapat());
+  yalnizGuncel.addEventListener('change', haritaFiltresiniUygula);
 
   document.getElementById('sonuclar').addEventListener('click', e => {
     const satir = e.target.closest('.sonuc-satir');
     if (!satir) return;
     const s = aranabilirSantiyeler[Number(satir.dataset.index)];
-    if (s) isiSec(s);
+    if (s) markerAOdaklan(s);
   });
 
   if (ekipHaritasi) aramaKutusu.placeholder = 'İş adı, YİBF, klasör no veya ada/parsel';
@@ -400,7 +437,7 @@
       for (const s of tumSantiyeler) {
         if (!Number.isFinite(s.lat) || !Number.isFinite(s.lng)) continue;
         const marker = L.marker([s.lat, s.lng], { icon: firmaIkonuBul(s.firma) });
-        marker.on('click', () => isiSec(s, harita.getZoom()));
+        marker.bindPopup(popupIcerigi(s), balonYerlesimi());
         markerHaritasi.set(s, marker);
       }
       haritaFiltresiniUygula();
