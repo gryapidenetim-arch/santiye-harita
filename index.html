@@ -30,9 +30,16 @@
   #guncellemeZamani { display: block; margin-top: 4px; color: #536479; font-size: 11px; line-height: 1.3; }
   #filtreAlani { display: flex; align-items: center; gap: 12px; }
   #santiyeSayisi { color: #536479; font-size: 12px; white-space: nowrap; font-variant-numeric: tabular-nums; }
-  #konumBildirimi {
+  #konumBildirimi, #konumsuzIsKarti {
     grid-column: 1 / -1; margin: 0; padding: 8px 10px; border-radius: 8px;
     background: #fff4de; color: #754605; font-size: 13px;
+  }
+  #konumsuzIsKarti { display:flex; align-items:flex-start; gap:8px; }
+  #konumsuzIsKarti[hidden] { display:none; }
+  #konumsuzIsIcerigi { flex:1; min-width:0; overflow-wrap:anywhere; }
+  #konumsuzIsKapat {
+    flex:0 0 44px; width:44px; height:44px; padding:0; border:1px solid #ead3a4;
+    border-radius:8px; background:#fff; color:#754605; font-size:22px; cursor:pointer;
   }
   #durumFiltresi {
     display: flex; align-items: center; gap: 7px; padding: 8px 10px; white-space: nowrap;
@@ -133,6 +140,10 @@
     <span id="santiyeSayisi" role="status"></span>
   </div>
   <div id="konumBildirimi" role="status" hidden></div>
+  <section id="konumsuzIsKarti" aria-label="İş bilgisi" hidden>
+    <div id="konumsuzIsIcerigi"></div>
+    <button id="konumsuzIsKapat" type="button" aria-label="İş bilgi kartını kapat">×</button>
+  </section>
 </header>
 <div id="yukleniyor">Şantiye verileri yükleniyor...</div>
 <div id="lejant">
@@ -227,17 +238,30 @@
 
   function markerAOdaklan(s) {
     const marker = markerHaritasi.get(s);
-    const bildirim = document.getElementById('konumBildirimi');
     if (marker) {
+      konumsuzIsiKapat();
       harita.setView([s.lat, s.lng], 16);
       marker.openPopup();
-      bildirim.hidden = true;
     } else {
-      bildirim.innerHTML = popupIcerigi(s);
-      bildirim.hidden = false;
+      harita.closePopup();
+      konumsuzIsiGoster(popupIcerigi(s));
     }
     document.getElementById('sonuclar').classList.remove('acik');
     document.getElementById('aramaKutusu').blur();
+  }
+
+  function konumsuzIsiGoster(icerik) {
+    document.getElementById('konumsuzIsIcerigi').innerHTML = icerik;
+    document.getElementById('konumsuzIsKarti').hidden = false;
+    document.getElementById('konumsuzIsKapat').focus({preventScroll:true});
+  }
+
+  function konumsuzIsiKapat(aramayaDon = false) {
+    const kart = document.getElementById('konumsuzIsKarti');
+    if (kart.hidden) return;
+    kart.hidden = true;
+    document.getElementById('konumsuzIsIcerigi').replaceChildren();
+    if (aramayaDon) aramaKutusu.focus({preventScroll:true});
   }
 
   function kartKonumunuAc() {
@@ -257,9 +281,7 @@
       return true;
     }
     if (!hedef.has('konumSec')) {
-      const bildirim = document.getElementById('konumBildirimi');
-      bildirim.hidden = false;
-      bildirim.textContent = `YİBF ${yibf} için yayımlanmış konum bulunamadı.`;
+      konumsuzIsiGoster(`YİBF ${yibf} için yayımlanmış konum bulunamadı.`);
     }
     return false;
   }
@@ -336,8 +358,14 @@
   }
 
   aramaKutusu.addEventListener('input', e => {
+    konumsuzIsiKapat();
     aramaSonuclariniGoster(e.target.value);
   });
+  document.getElementById('konumsuzIsKapat').addEventListener('click', () => konumsuzIsiKapat(true));
+  document.addEventListener('keydown', olay => {
+    if (olay.key === 'Escape') konumsuzIsiKapat(document.getElementById('konumsuzIsKarti').contains(document.activeElement));
+  });
+  harita.on('click popupopen', () => konumsuzIsiKapat());
   yalnizGuncel.addEventListener('change', haritaFiltresiniUygula);
 
   document.getElementById('sonuclar').addEventListener('click', e => {
