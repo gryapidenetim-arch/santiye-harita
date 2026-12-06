@@ -93,7 +93,8 @@
     text-decoration:none; text-align:center; font-size:13px; font-weight:700;
   }
   .kontrol-link { background:#2464b3; color:#fff !important; border-color:#2464b3; }
-  #sahaGecisi { justify-self:end; white-space:nowrap; }
+  #haritaGecisleri { display:flex; justify-self:end; gap:6px; }
+  #haritaGecisleri a { white-space:nowrap; }
 
   #yukleniyor {
     position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
@@ -117,6 +118,7 @@
     #ustBar { top: 10px; left: 10px; right: 10px; padding: 10px 12px; gap: 9px 7px; }
     #haritaIsareti { display: none; }
     #haritaBaslik h1 { font-size: 15px; }
+    #haritaGecisleri a { font-size:12px; line-height:1.15; white-space:normal; }
     #filtreAlani { grid-column:1 / -1; justify-content:space-between; gap:6px; }
     #durumFiltresi { padding: 5px 7px; font-size: 12px; }
     #santiyeSayisi { font-size: 11px; }
@@ -143,7 +145,10 @@
            placeholder="İş adı, YİBF, ada veya parsel" autocomplete="off">
     <div id="sonuclar"></div>
   </div>
-  <a id="sahaGecisi" class="yol-tarifi-btn kontrol-link" href="https://yds-saha-kontrolu.gryapidenetim.workers.dev/">Saha Kontrolleri</a>
+  <nav id="haritaGecisleri" aria-label="Ekip araçları">
+    <a class="yol-tarifi-btn kontrol-link" href="https://yds-saha-kontrolu.gryapidenetim.workers.dev/harita" target="_blank" rel="noopener">Ekip Haritası</a>
+    <a id="sahaGecisi" class="yol-tarifi-btn" href="https://yds-saha-kontrolu.gryapidenetim.workers.dev/" target="_blank" rel="noopener">Saha Kontrolleri</a>
+  </nav>
   <div id="filtreAlani">
     <label id="durumFiltresi"><input id="yalnizGuncel" type="checkbox" autocomplete="off"> Yalnızca güncel işler</label>
     <span id="santiyeSayisi" role="status"></span>
